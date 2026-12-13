@@ -217,13 +217,15 @@ mod tests {
     }
 
     // A long flat sum parses as one repetition, so its length costs stack
-    // on the walker; the reply must survive the 256 MiB worker the host
-    // call runs on (the Ruby gem parses 5,000-term sums natively). The
-    // reply is asserted as text: its canonical tree nests deeper than a
-    // host thread can drop a materialized Value on.
+    // on the walker: 1,000 terms already overflow an 8 MiB host thread
+    // without the worker, and the debug-build parse is quadratic in the
+    // term count, so the 5,000-term contract stays with the Ruby gem's
+    // release-profile suite. The reply is asserted as text because its
+    // canonical tree nests deeper than a host thread can drop a
+    // materialized Value on.
     #[test]
     fn a_long_flat_sum_parses_on_the_big_stack_worker() {
-        let input = std::iter::repeat_n("x", 5000)
+        let input = std::iter::repeat_n("x", 1000)
             .collect::<Vec<_>>()
             .join(" + ");
         let reply = legacy_json(&input, ".");
