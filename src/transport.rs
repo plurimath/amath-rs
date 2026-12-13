@@ -21,9 +21,7 @@ pub fn legacy_json(input: &str, decimal: &str) -> String {
     let input = input.to_owned();
     let decimal = decimal.to_owned();
     crate::parse_on_big_stack(move || {
-        match crate::Parser::new()
-            .and_then(|p| p.parse_legacy_with_decimal_inline(&input, &decimal))
-        {
+        match crate::Parser::new().and_then(|p| p.parse_with_decimal_inline(&input, &decimal)) {
             Ok(parsed) => json!({
                 "abi_version": ABI_VERSION,
                 "ok": true,
