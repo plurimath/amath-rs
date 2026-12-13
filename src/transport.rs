@@ -9,16 +9,21 @@
 //! input and one byte offset addresses both; `parse_legacy_json` keeps the
 //! legacy policy's entry point and envelope shape it shares with latexmath.
 use serde_json::{json, Value};
-use std::panic::{catch_unwind, AssertUnwindSafe};
 
 pub const ABI_VERSION: u32 = 1;
 
 /// The raw-tree boundary: `text` is the grammar input, `tree` the canonical
 /// tagged raw tree whose slice offsets address `text`, `bound` the declared
-/// Rust binding output.
+/// Rust binding output. The parse, the envelope build and the parsed tree's
+/// recursive Drop all run on the engine's big-stack worker; only the reply
+/// String crosses back to the host thread.
 pub fn legacy_json(input: &str, decimal: &str) -> String {
-    let reply = catch_unwind(AssertUnwindSafe(|| {
-        match crate::Parser::new().and_then(|p| p.parse_legacy_with_decimal(input, decimal)) {
+    let input = input.to_owned();
+    let decimal = decimal.to_owned();
+    crate::parse_on_big_stack(move || {
+        match crate::Parser::new()
+            .and_then(|p| p.parse_legacy_with_decimal_inline(&input, &decimal))
+        {
             Ok(parsed) => json!({
                 "abi_version": ABI_VERSION,
                 "ok": true,
@@ -31,17 +36,18 @@ pub fn legacy_json(input: &str, decimal: &str) -> String {
             }),
             Err(error) => error_envelope(&error),
         }
-    }))
-    .unwrap_or_else(|_| internal_error());
-    reply.to_string()
+        .to_string()
+    })
+    .unwrap_or_else(|_| internal_error().to_string())
 }
 
 /// The typed model as the declared portable JSON of the generated codec.
 #[cfg(feature = "models")]
 pub fn model_json(input: &str, decimal: &str) -> String {
-    let reply = catch_unwind(AssertUnwindSafe(|| model_reply(input, decimal)))
-        .unwrap_or_else(|_| internal_error());
-    reply.to_string()
+    let input = input.to_owned();
+    let decimal = decimal.to_owned();
+    crate::parse_on_big_stack(move || model_reply(&input, &decimal).to_string())
+        .unwrap_or_else(|_| internal_error().to_string())
 }
 
 #[cfg(feature = "models")]
@@ -69,8 +75,10 @@ fn model_reply(input: &str, decimal: &str) -> Value {
 /// The dialect P (`pma`) typed model; explicit, never selected implicitly.
 #[cfg(feature = "models")]
 pub fn pma_json(input: &str, decimal: &str) -> String {
-    let reply = catch_unwind(AssertUnwindSafe(|| {
-        match crate::pma::parse_model(input, decimal) {
+    let input = input.to_owned();
+    let decimal = decimal.to_owned();
+    crate::parse_on_big_stack(move || {
+        match crate::pma::parse_model(&input, &decimal) {
             Ok(model) => match crate::pma::to_portable_json(&model) {
                 Ok(model) => json!({
                     "abi_version": ABI_VERSION,
@@ -81,9 +89,9 @@ pub fn pma_json(input: &str, decimal: &str) -> String {
             },
             Err(e) => pma_error_envelope(&e),
         }
-    }))
-    .unwrap_or_else(|_| internal_error());
-    reply.to_string()
+        .to_string()
+    })
+    .unwrap_or_else(|_| internal_error().to_string())
 }
 
 pub fn engine_version() -> &'static str {
@@ -206,5 +214,20 @@ mod tests {
         let reply: Value = serde_json::from_str(&pma_json("x", ",")).unwrap();
         assert_eq!(reply["ok"], false);
         assert_eq!(reply["error"]["category"], "invalid_argument");
+    }
+
+    // A long flat sum parses as one repetition, so its length costs stack
+    // on the walker; the reply must survive the 256 MiB worker the host
+    // call runs on (the Ruby gem parses 5,000-term sums natively). The
+    // reply is asserted as text: its canonical tree nests deeper than a
+    // host thread can drop a materialized Value on.
+    #[test]
+    fn a_long_flat_sum_parses_on_the_big_stack_worker() {
+        let input = std::iter::repeat_n("x", 5000)
+            .collect::<Vec<_>>()
+            .join(" + ");
+        let reply = legacy_json(&input, ".");
+        assert!(reply.contains(r#""ok":true"#), "{}", &reply[..80]);
+        assert!(reply.contains(r#""text":"x + x"#));
     }
 }

@@ -76,6 +76,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "72f5acc6cb2ba439de613abc23857ec3d78374d8ed5ac84e9d11336e87da8649"
 
 [[package]]
+name = "byteorder"
+version = "1.5.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "34fb07aac3b9f547c7af8dc897dfe73c10847b6c71130c364bdd7891d979c816"
+
+[[package]]
 name = "cexpr"
 version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -376,9 +382,9 @@ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
 name = "parsanol"
-version = "1.5.9"
+version = "1.8.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ac148f686069b8a96a12c201f3cd994130ba3b7a4bcfe12a69b19669638852f0"
+checksum = "b0f4ef14ef1c5381329ff2d2dc7033d99080214b66d6cbfe98964c92e6c43d42"
 dependencies = [
  "ahash",
  "getrandom 0.3.4",
@@ -388,6 +394,7 @@ dependencies = [
  "regex",
  "regex-automata",
  "regex-syntax",
+ "rmp-serde",
  "serde",
  "serde_json",
  "sha2",
@@ -395,9 +402,9 @@ dependencies = [
 
 [[package]]
 name = "parsanol-derive"
-version = "1.5.9"
+version = "1.8.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2ff31943034449ba0061b2abd48d13289173c0e1035f720fc991306345313bcf"
+checksum = "e18dfbf3709ba848763e83414f7def22383379b14384ef039afd59387b93eee5"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -569,6 +576,26 @@ name = "regex-syntax"
 version = "0.8.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4"
+
+[[package]]
+name = "rmp"
+version = "0.8.15"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4ba8be72d372b2c9b35542551678538b562e7cf86c3315773cae48dfbfe7790c"
+dependencies = [
+ "num-traits",
+]
+
+[[package]]
+name = "rmp-serde"
+version = "1.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "52e599a477cf9840e92f2cde9a7189e67b42c57532749bf90aea6ec10facd4db"
+dependencies = [
+ "byteorder",
+ "rmp",
+ "serde",
+]
 
 [[package]]
 name = "rustc-hash"
