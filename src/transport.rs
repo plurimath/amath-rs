@@ -26,6 +26,7 @@ pub fn legacy_json(input: &str, decimal: &str) -> String {
                 "text": parsed.parsed_input,
                 "decimal": parsed.decimal,
                 "tree": parsed.canonical(),
+                "legacy_tree": parsed.tree,
                 "bound": parsed.bound,
             }),
             Err(error) => error_envelope(&error),
