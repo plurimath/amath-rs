@@ -16,7 +16,24 @@ serde_json = { version = "=1.0.140", features = ["arbitrary_precision", "preserv
 default = []
 models = ["dep:serde", "dep:lutaml_rs", "dep:sha2"]
 ffi = ["models"]
+# Magnus bindings for the MRI extension tier (the amath gem's
+# ext/amath_native); the parse transport itself needs the models.
+ruby = ["models", "dep:magnus"]
+# PyO3 bindings for the CPython extension (amath-python's native
+# crate). The extension build skips linking libpython: the interpreter
+# provides it at load time.
+python = ["models", "dep:pyo3"]
+python-extension = ["python", "pyo3/extension-module"]
 wasm = ["models", "dep:wasm-bindgen"]
+
+[dependencies.magnus]
+version = "0.9"
+optional = true
+
+[dependencies.pyo3]
+version = "0.29"
+optional = true
+features = ["macros"]
 
 [dependencies.serde]
 version = "=1.0.219"

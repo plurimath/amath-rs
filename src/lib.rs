@@ -2,6 +2,12 @@
 #[cfg(feature = "ffi")]
 pub mod ffi;
 mod languages;
+#[cfg(feature = "python")]
+pub mod python;
+#[cfg(feature = "ruby")]
+pub mod ruby;
+#[cfg(any(feature = "python", feature = "ruby"))]
+pub(crate) mod transport;
 #[cfg(feature = "wasm")]
 pub mod wasm;
 #[cfg(feature="models")]
