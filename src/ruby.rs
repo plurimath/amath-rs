@@ -24,6 +24,15 @@ fn parse_legacy_json(input: RString, decimal: RString) -> Result<String, Error> 
     ))
 }
 
+/// The strict-policy reply: the artifact's default policy, the one the
+/// amath gem's Ruby engine serves.
+fn parse_strict_json(input: RString, decimal: RString) -> Result<String, Error> {
+    Ok(transport::strict_json(
+        input.to_string()?.as_str(),
+        decimal.to_string()?.as_str(),
+    ))
+}
+
 /// The typed-model reply: the envelope JSON carrying the portable model.
 #[cfg(feature = "models")]
 fn parse_model_json(input: RString, decimal: RString) -> Result<String, Error> {
@@ -48,6 +57,7 @@ pub fn init(ruby: &Ruby) -> Result<(), Error> {
     let native = ruby.define_module("Amath")?.define_module("Native")?;
     native.define_module_function("abi_version", function!(abi_version, 0))?;
     native.define_module_function("engine_version", function!(engine_version, 0))?;
+    native.define_module_function("parse_strict_json", function!(parse_strict_json, 2))?;
     native.define_module_function("parse_legacy_json", function!(parse_legacy_json, 2))?;
     #[cfg(feature = "models")]
     native.define_module_function("parse_model_json", function!(parse_model_json, 2))?;
