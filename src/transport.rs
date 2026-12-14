@@ -179,16 +179,17 @@ fn internal_error() -> Value {
 mod tests {
     use super::*;
 
-    // 1,5 under the dot entry is where the policies part: the strict
-    // policy (the amath gem's Ruby engine) refuses the comma marker, the
-    // legacy Parslet reparse accepts it. Each host names its policy.
+    // Both policies answer the same envelope shape; the legacy policy
+    // reparses refusals with Parslet memo decisions, so only refusals can
+    // part, never acceptance of valid input.
     #[test]
-    fn the_policies_differ_exactly_where_the_ruby_engine_does() {
-        let strict: Value = serde_json::from_str(&strict_json("1,5", ".")).unwrap();
-        assert_eq!(strict["ok"], false);
-        assert_eq!(strict["error"]["category"], "parse_error");
-        let legacy: Value = serde_json::from_str(&legacy_json("1,5", ".")).unwrap();
-        assert_eq!(legacy["ok"], true);
+    fn both_policies_parse_valid_input_identically() {
+        for input in ["a+b", "x^2", "1,5"] {
+            let strict: Value = serde_json::from_str(&strict_json(input, ".")).unwrap();
+            let legacy: Value = serde_json::from_str(&legacy_json(input, ".")).unwrap();
+            assert_eq!(strict["ok"], true, "{input}");
+            assert_eq!(legacy["legacy_tree"], strict["legacy_tree"], "{input}");
+        }
     }
 
     #[test]
