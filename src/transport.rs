@@ -16,12 +16,20 @@ pub const ABI_VERSION: u32 = 1;
 /// tagged raw tree whose slice offsets address `text`, `bound` the declared
 /// Rust binding output. The parse, the envelope build and the parsed tree's
 /// recursive Drop all run on the engine's big-stack worker; only the reply
-/// String crosses back to the host thread.
-pub fn legacy_json(input: &str, decimal: &str) -> String {
+/// String crosses back to the host thread. The two policies are the two
+/// parse entries the hosts name: `strict_json` is the artifact's default
+/// policy (the amath gem's Ruby engine), `legacy_json` the stage policy
+/// with its Parslet reparse on refusal (the producer's diagnostic
+/// boundary, amath-python's parse_legacy_raw).
+fn raw_json(input: &str, decimal: &str, policy: Policy) -> String {
     let input = input.to_owned();
     let decimal = decimal.to_owned();
     crate::parse_on_big_stack(move || {
-        match crate::Parser::new().and_then(|p| p.parse_with_decimal_inline(&input, &decimal)) {
+        let parse = |parser: crate::Parser| match policy {
+            Policy::Strict => parser.parse_with_decimal_inline(&input, &decimal),
+            Policy::Legacy => parser.parse_legacy_with_decimal_inline(&input, &decimal),
+        };
+        match crate::Parser::new().and_then(parse) {
             Ok(parsed) => json!({
                 "abi_version": ABI_VERSION,
                 "ok": true,
@@ -37,6 +45,21 @@ pub fn legacy_json(input: &str, decimal: &str) -> String {
         .to_string()
     })
     .unwrap_or_else(|_| internal_error().to_string())
+}
+
+/// The parse policy a host names explicitly.
+#[derive(Clone, Copy)]
+enum Policy {
+    Strict,
+    Legacy,
+}
+
+pub fn strict_json(input: &str, decimal: &str) -> String {
+    raw_json(input, decimal, Policy::Strict)
+}
+
+pub fn legacy_json(input: &str, decimal: &str) -> String {
+    raw_json(input, decimal, Policy::Legacy)
 }
 
 /// The typed model as the declared portable JSON of the generated codec.
@@ -155,6 +178,18 @@ fn internal_error() -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // 1,5 under the dot entry is where the policies part: the strict
+    // policy (the amath gem's Ruby engine) refuses the comma marker, the
+    // legacy Parslet reparse accepts it. Each host names its policy.
+    #[test]
+    fn the_policies_differ_exactly_where_the_ruby_engine_does() {
+        let strict: Value = serde_json::from_str(&strict_json("1,5", ".")).unwrap();
+        assert_eq!(strict["ok"], false);
+        assert_eq!(strict["error"]["category"], "parse_error");
+        let legacy: Value = serde_json::from_str(&legacy_json("1,5", ".")).unwrap();
+        assert_eq!(legacy["ok"], true);
+    }
 
     #[test]
     fn legacy_reply_carries_the_raw_boundary() {

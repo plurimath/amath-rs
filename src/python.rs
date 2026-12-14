@@ -15,6 +15,13 @@ fn parse_legacy_json(input: &str, decimal: &str) -> String {
 
 /// The typed-model reply: the envelope JSON carrying the portable model.
 #[cfg(feature = "models")]
+/// The strict-policy reply: the artifact's default policy (the package's
+/// parse_raw / parse_grammar surface).
+#[pyfunction]
+fn parse_strict_json(input: &str, decimal: &str) -> String {
+    transport::strict_json(input, decimal)
+}
+
 #[pyfunction]
 fn parse_model_json(input: &str, decimal: &str) -> String {
     transport::model_json(input, decimal)
@@ -43,6 +50,7 @@ fn engine_version() -> String {
 pub fn init(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_wrapped(wrap_pyfunction!(abi_version))?;
     module.add_wrapped(wrap_pyfunction!(engine_version))?;
+    module.add_wrapped(wrap_pyfunction!(parse_strict_json))?;
     module.add_wrapped(wrap_pyfunction!(parse_legacy_json))?;
     #[cfg(feature = "models")]
     module.add_wrapped(wrap_pyfunction!(parse_model_json))?;

@@ -1,0 +1,8 @@
+{
+  "format": "amath-wrappers/1",
+  "wrappers": {
+    "empty_list": "empty_list",
+    "literal": "text"
+  },
+  "rules": {}
+}
