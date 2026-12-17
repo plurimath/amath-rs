@@ -10,7 +10,7 @@ include = ["src/**", "include/**", "tests/**", "examples/**", "artifacts/**", "R
 
 [dependencies]
 parsanol = "1.5.9"
-serde_json = { version = "=1.0.140", features = ["arbitrary_precision", "preserve_order"] }
+serde_json = { version = "1.0", features = ["arbitrary_precision", "preserve_order"] }
 
 [features]
 default = []
@@ -36,7 +36,7 @@ optional = true
 features = ["macros"]
 
 [dependencies.serde]
-version = "=1.0.219"
+version = "1.0"
 features = ["derive"]
 optional = true
 
@@ -48,7 +48,7 @@ optional = true
 package = "lutaml-rs"
 version = "=0.1.0"
 git = "https://github.com/lutaml/lutaml-rs"
-rev = "1f826b7dd0ba1545479df8a4ba715d67e2985b32"
+rev = "c1e08b454c0fca6ea094cce5169d2cd735cd643b"
 default-features = false
 features = ["runtime"]
 optional = true
