@@ -279,25 +279,94 @@ fn renest_chain(items: &[Value], source: &str) -> Value {
         }
         for (key, part) in item {
             if let Some(level) = level(key) {
-                tree = json!({ level: fold(part, &tree, source) });
+                // Built directly: a `json!` here re-serialises (deep-copies)
+                // the accumulated rest of the tree at every level, which is
+                // quadratic on a long chain such as a sum.
+                let mut nested = Map::new();
+                nested.insert(level.to_string(), fold_step(part, tree, source));
+                tree = Value::Object(nested);
             }
         }
     }
     tree
 }
 
-fn fold(left: &Value, right: &Value, source: &str) -> Value {
+/// `fold` with the accumulated side moved instead of copied.
+fn fold_step(left: &Value, right: Value, source: &str) -> Value {
     if left.is_null() {
         return if right.is_null() {
             Value::String(String::new())
         } else {
-            right.clone()
+            right
         };
     }
     if right.is_null() {
         return left.clone();
     }
-    merge_fold(left, right, source)
+    merge_fold_step(left, right, source)
+}
+
+/// `merge_fold` with `right` consumed: the cases that keep or extend the
+/// right side move it, so a chain step costs its own size, not the size of
+/// the rest of the tree.
+fn merge_fold_step(left: &Value, right: Value, source: &str) -> Value {
+    let (l, r) = (kind(left), kind(&right));
+    if l == r {
+        return plus_step(left, right, l, source);
+    }
+    if is_text(l) && is_text(r) {
+        return if r == Kind::Slice {
+            right
+        } else {
+            left.clone()
+        };
+    }
+    if is_text(r) {
+        return left.clone();
+    }
+    if is_text(l) {
+        return right;
+    }
+    if r == Kind::Hash && l == Kind::Array {
+        let mut items = left.as_array().unwrap().clone();
+        items.push(right);
+        return Value::Array(items);
+    }
+    if l == Kind::Hash && r == Kind::Array {
+        let Value::Array(right_items) = right else {
+            unreachable!("an array");
+        };
+        let mut items = Vec::with_capacity(right_items.len() + 1);
+        items.push(left.clone());
+        items.extend(right_items);
+        return Value::Array(items);
+    }
+    panic!("Unhandled case when foldr'ing sequence ({l:?}, {r:?}).")
+}
+
+/// `plus` with `right` consumed (see `merge_fold_step`).
+fn plus_step(left: &Value, right: Value, k: Kind, source: &str) -> Value {
+    match k {
+        Kind::Hash => {
+            let Value::Object(right) = right else {
+                unreachable!("a hash");
+            };
+            let mut merged = left.as_object().unwrap().clone();
+            merged.extend(right);
+            Value::Object(merged)
+        }
+        Kind::Array => {
+            let Value::Array(right_items) = right else {
+                unreachable!("an array");
+            };
+            let mut items = left.as_array().unwrap().clone();
+            items.extend(right_items);
+            Value::Array(items)
+        }
+        Kind::String => Value::String(text(left, source) + &text(&right, source)),
+        Kind::Slice => slice(&left["offset"], text(left, source) + &text(&right, source)),
+        other => panic!("cannot add two values of kind {other:?}"),
+    }
 }
 
 // ---------------------------------------------------------------------------
