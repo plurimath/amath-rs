@@ -27,7 +27,7 @@ python-extension = ["python", "pyo3/extension-module"]
 wasm = ["models", "dep:wasm-bindgen"]
 
 [dependencies.magnus]
-version = "0.9"
+version = "0.9.5"
 optional = true
 
 [dependencies.pyo3]
