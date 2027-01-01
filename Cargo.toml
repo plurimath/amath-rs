@@ -19,7 +19,7 @@ ffi = ["models"]
 # Magnus bindings for the MRI extension tier (the amath gem's
 # ext/amath_native); the parse transport itself needs the models.
 ruby = ["models", "dep:magnus"]
-# PyO3 bindings for the CPython extension (amath-python's native
+# PyO3 bindings for the CPython extension (amath-py's native
 # crate). The extension build skips linking libpython: the interpreter
 # provides it at load time.
 python = ["models", "dep:pyo3"]

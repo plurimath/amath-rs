@@ -20,7 +20,7 @@ pub const ABI_VERSION: u32 = 1;
 /// parse entries the hosts name: `strict_json` is the artifact's default
 /// policy (the amath gem's Ruby engine), `legacy_json` the stage policy
 /// with its Parslet reparse on refusal (the producer's diagnostic
-/// boundary, amath-python's parse_legacy_raw).
+/// boundary, amath-py's parse_legacy_raw).
 fn raw_json(input: &str, decimal: &str, policy: Policy) -> String {
     let input = input.to_owned();
     let decimal = decimal.to_owned();
