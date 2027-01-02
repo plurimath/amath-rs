@@ -66,6 +66,32 @@ pub fn legacy_json(input: &str, decimal: &str) -> String {
     raw_json(input, decimal, Policy::Legacy)
 }
 
+/// The bound-only strict-policy boundary: `bound` is the same declared Rust
+/// binding output `strict_json` reports, without the raw or canonical trees.
+/// Hosts reading only the binding output (the amath gem's native
+/// `parse_bound` and `parse_model`) skip canonicalising the tree and
+/// serialising it on every parse; refusals keep the error envelope shape.
+pub fn bound_json(input: &str, decimal: &str) -> String {
+    let parser = match crate::Parser::new() {
+        Ok(parser) => parser,
+        Err(error) => return error_envelope(&error).to_string(),
+    };
+    let input = input.to_owned();
+    let decimal = decimal.to_owned();
+    crate::parse_on_big_stack(move || {
+        match parser.parse_with_decimal_inline(&input, &decimal) {
+            Ok(parsed) => json!({
+                "abi_version": ABI_VERSION,
+                "ok": true,
+                "bound": parsed.bound,
+            }),
+            Err(error) => error_envelope(&error),
+        }
+        .to_string()
+    })
+    .unwrap_or_else(|_| internal_error().to_string())
+}
+
 /// The typed model as the declared portable JSON of the generated codec.
 #[cfg(feature = "models")]
 pub fn model_json(input: &str, decimal: &str) -> String {
@@ -202,6 +228,29 @@ mod tests {
         assert_eq!(reply["abi_version"], ABI_VERSION);
         assert_eq!(reply["ok"], true);
         assert_eq!(reply["text"], "a+b");
+    }
+
+    #[test]
+    fn bound_reply_carries_only_the_binding_output() {
+        for input in ["a+b", "x^2", "sinh x_1.5"] {
+            let strict: Value = serde_json::from_str(&strict_json(input, ".")).unwrap();
+            let bound: Value = serde_json::from_str(&bound_json(input, ".")).unwrap();
+            assert_eq!(bound["abi_version"], ABI_VERSION);
+            assert_eq!(bound["ok"], true);
+            assert_eq!(bound["bound"], strict["bound"], "{input}");
+            assert!(bound.get("tree").is_none(), "{input}");
+            assert!(bound.get("legacy_tree").is_none(), "{input}");
+        }
+    }
+
+    #[test]
+    fn bound_refusals_match_strict_refusals() {
+        for input in ["a/", "x"] {
+            let strict: Value = serde_json::from_str(&strict_json(input, ";")).unwrap();
+            let bound: Value = serde_json::from_str(&bound_json(input, ";")).unwrap();
+            assert_eq!(bound["ok"], strict["ok"], "{input}");
+            assert_eq!(bound["error"], strict["error"], "{input}");
+        }
     }
 
     #[test]
