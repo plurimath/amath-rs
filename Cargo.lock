@@ -419,6 +419,7 @@ dependencies = [
  "magnus",
  "parsanol",
  "pyo3",
+ "rb-sys",
  "serde",
  "serde_json",
  "sha2",
