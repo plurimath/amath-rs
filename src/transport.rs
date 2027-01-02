@@ -22,14 +22,18 @@ pub const ABI_VERSION: u32 = 1;
 /// with its Parslet reparse on refusal (the producer's diagnostic
 /// boundary, amath-py's parse_legacy_raw).
 fn raw_json(input: &str, decimal: &str, policy: Policy) -> String {
+    let parser = match crate::Parser::new() {
+        Ok(parser) => parser,
+        Err(error) => return error_envelope(&error).to_string(),
+    };
     let input = input.to_owned();
     let decimal = decimal.to_owned();
     crate::parse_on_big_stack(move || {
-        let parse = |parser: crate::Parser| match policy {
+        let parsed = match policy {
             Policy::Strict => parser.parse_with_decimal_inline(&input, &decimal),
             Policy::Legacy => parser.parse_legacy_with_decimal_inline(&input, &decimal),
         };
-        match crate::Parser::new().and_then(parse) {
+        match parsed {
             Ok(parsed) => json!({
                 "abi_version": ABI_VERSION,
                 "ok": true,
@@ -65,18 +69,18 @@ pub fn legacy_json(input: &str, decimal: &str) -> String {
 /// The typed model as the declared portable JSON of the generated codec.
 #[cfg(feature = "models")]
 pub fn model_json(input: &str, decimal: &str) -> String {
+    let parser = match crate::Parser::new() {
+        Ok(parser) => parser,
+        Err(error) => return error_envelope(&error).to_string(),
+    };
     let input = input.to_owned();
     let decimal = decimal.to_owned();
-    crate::parse_on_big_stack(move || model_reply(&input, &decimal).to_string())
+    crate::parse_on_big_stack(move || model_reply(&parser, &input, &decimal).to_string())
         .unwrap_or_else(|_| internal_error().to_string())
 }
 
 #[cfg(feature = "models")]
-fn model_reply(input: &str, decimal: &str) -> Value {
-    let parser = match crate::Parser::new() {
-        Ok(p) => p,
-        Err(e) => return error_envelope(&e),
-    };
+fn model_reply(parser: &crate::Parser, input: &str, decimal: &str) -> Value {
     match parser.parse_model(input, decimal) {
         Ok(model) => match crate::typed::to_portable_json(&model) {
             Ok(model) => json!({
